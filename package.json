@@ -50,13 +50,13 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.23.0",
-		"@cloudflare/workers-types": "^5.20261129.1",
+		"@cloudflare/workers-types": "^5.20261201.1",
 		"oxfmt": "^0.81.0",
 		"oxlint": "^1.96.0",
 		"oxlint-tsgolint": "^7.0.2009",
 		"typescript": "^7.0.2",
 		"vitest": "^4",
-		"wrangler": "^4.169.1"
+		"wrangler": "^4.170.0"
 	},
 	"peerDependencies": {
 		"@cloudflare/workers-types": "*"
