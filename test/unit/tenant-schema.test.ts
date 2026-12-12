@@ -117,6 +117,12 @@ describe("parseTenantTable", () => {
 		expect(parseTenantTable([])).toEqual([]);
 	});
 
+	it("accepts every platform", () => {
+		for (const platform of ["odoo", "frappe", "lmtp"] as const) {
+			expect(parseTenantTable([tenant({ platform })])[0]?.platform).toBe(platform);
+		}
+	});
+
 	it("rejects a row that is not a tenant, naming the path", () => {
 		expect(failure([tenant({ slug: "Acme" })])).toContain("[0].slug");
 		expect(failure([tenant({ platform: "sap" as "odoo" })])).toContain("[0].platform");

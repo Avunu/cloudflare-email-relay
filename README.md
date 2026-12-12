@@ -10,11 +10,11 @@ Outbound mail does not pass through here: each ERP calls the Cloudflare Email Se
 
 ## Concepts
 
-| Term   | Meaning                                                                                                                                    |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| worker | One deployment: one wrangler.jsonc, one R2 bucket, one ops token. A shared relay serves many tenants; a dedicated worker serves one.       |
-| tenant | One ERP instance. A slug, a platform (odoo or frappe), the domains routed to it, its tunables — and, as a secret, its inbound URL and key. |
-| domain | The routing key: the domain of the envelope recipient. Exact (acme.example) or a wildcard for every subdomain (*.acme.example).            |
+| Term   | Meaning                                                                                                                                                                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| worker | One deployment: one wrangler.jsonc, one R2 bucket, one ops token. A shared relay serves many tenants; a dedicated worker serves one.                                                   |
+| tenant | One receiving system: an ERP instance or a mail server. A slug, a platform (odoo, frappe or lmtp), the domains routed to it, its tunables — and, as a secret, its inbound URL and key. |
+| domain | The routing key: the domain of the envelope recipient. Exact (acme.example) or a wildcard for every subdomain (*.acme.example).                                                        |
 
 A recipient whose domain belongs to no tenant, or to a disabled one, is **rejected at SMTP time** with a fixed reason — the relay never guesses a tenant and never drops mail silently.
 
