@@ -56,7 +56,12 @@ export const TenantTunablesSchema = z.object({
 	deliveryDelaySeconds: z.number().int().min(0).max(MAX_DELAY_SECONDS).default(0),
 });
 
-export const PLATFORMS = ["odoo", "frappe"] as const;
+/**
+ * What receives a tenant's mail: an Odoo database (mail_cloudflare), a Frappe site
+ * (cloudflare_email_delivery), or a mail server behind cloudflare-email-lmtp. Recorded for
+ * operators and shown by the ops API; the delivery contract is the same for all three.
+ */
+export const PLATFORMS = ["odoo", "frappe", "lmtp"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 /** One committed tenant row. */
