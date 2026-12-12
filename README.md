@@ -1,8 +1,8 @@
 # @avunu/cloudflare-email-relay
 
-**Documentation:** [docs.avunu.net/cloudflare-email/](https://docs.avunu.net/cloudflare-email/) covers the whole Cloudflare Email suite: how it works, deploying the relay, the Frappe/ERPNext, Odoo and WordPress adapters, troubleshooting and the ops API. The Markdown source is in [`docs/`](docs/README.md).
+**Documentation:** [docs.avunu.net/cloudflare-email/](https://docs.avunu.net/cloudflare-email/) covers the whole Cloudflare Email suite: how it works, deploying the relay, the Frappe/ERPNext, Odoo and WordPress adapters, troubleshooting and the ops API. Its source, with the inbound contract's shared test vectors, is the suite repository [Avunu/cloudflare-email](https://github.com/Avunu/cloudflare-email).
 
-A multi-tenant Cloudflare Email Routing Worker that turns inbound mail into signed HTTPS pushes to the ERP that owns the recipient's domain — an Odoo database running [`mail_cloudflare`](https://github.com/Avunu/avunu-odoo-addons/tree/18.0/mail_cloudflare) or a Frappe site running [`cloudflare_email_delivery`](https://github.com/Avunu/cloudflare_email_delivery). Every message is stored in R2 before anything is pushed, and each tenant has its own durable retry queue, so an ERP outage, a wrong secret or a bad deploy can delay a message but never lose it.
+A multi-tenant Cloudflare Email Routing Worker that turns inbound mail into signed HTTPS pushes to the ERP that owns the recipient's domain — an Odoo database running [`mail_cloudflare`](https://github.com/Avunu/mail-addons/tree/18.0/mail_cloudflare) or a Frappe site running [`cloudflare_email_delivery`](https://github.com/Avunu/cloudflare_email_delivery). Every message is stored in R2 before anything is pushed, and each tenant has its own durable retry queue, so an ERP outage, a wrong secret or a bad deploy can delay a message but never lose it.
 
 This package holds all of the logic. Deployments live in a separate fleet repository that supplies, per Worker, a `wrangler.jsonc`, a committed `tenants.json` and one secret per tenant — see [Deployment](#deployment).
 
@@ -39,7 +39,7 @@ export const { InboxQueue } = relay; // the Durable Object, bound to this table
 
 ## Inbound contract
 
-The same contract, with a receiver checklist and a script that signs a test request, is in the [Inbound contract](docs/reference/inbound-contract.md) guide.
+The same contract, with a receiver checklist and a script that signs a test request, is in the [Inbound contract](https://docs.avunu.net/cloudflare-email/docs/reference/inbound-contract/) guide.
 
 Each attempt is `POST <tenant's inboundUrl>` with the stored message as the body, `redirect: manual`.
 
@@ -80,17 +80,17 @@ The ERP-side URLs the fleet expects: Odoo `https://<odoo>/mail_cloudflare/inboun
 
 ## Tenant model
 
-A tenant is one ERP instance. Its public half is a row in the fleet's committed `tenants.json` (a slug, a platform, the domains routed to it and its retry and retention settings); its secret half is one Worker secret named `TENANT_<SLUG>` (`acme-eu` → `TENANT_ACME_EU`) holding the inbound URL, the HMAC secret and, optionally, a Cloudflare Access service token. A table that breaks a rule (a duplicate slug, a domain claimed twice, a wildcard that covers another tenant's domain) fails `createRelay()`. A missing or malformed secret parks only that tenant's rows as `pending`, with no attempt charged, and logs `tenant_config_error` once a minute until it is fixed; fixing it needs no redeploy. Every field, default and limit is in [Tenants and secrets](docs/reference/tenants.md).
+A tenant is one ERP instance. Its public half is a row in the fleet's committed `tenants.json` (a slug, a platform, the domains routed to it and its retry and retention settings); its secret half is one Worker secret named `TENANT_<SLUG>` (`acme-eu` → `TENANT_ACME_EU`) holding the inbound URL, the HMAC secret and, optionally, a Cloudflare Access service token. A table that breaks a rule (a duplicate slug, a domain claimed twice, a wildcard that covers another tenant's domain) fails `createRelay()`. A missing or malformed secret parks only that tenant's rows as `pending`, with no attempt charged, and logs `tenant_config_error` once a minute until it is fixed; fixing it needs no redeploy. Every field, default and limit is in [Tenants and secrets](https://docs.avunu.net/cloudflare-email/docs/reference/tenants/).
 
 ## Ops API
 
-`GET /health` is public. Everything else needs `Authorization: Bearer <OPS_TOKEN>` (≥ 32 characters; while it is unset or shorter, every ops route answers 404) and lets an operator list tenants with their queue counts, list and read a tenant's rows, download the stored `.eml`, requeue one row or every `dead` or `rejected` row, and delete a row. One token per Worker — tenants never receive it. The ops API lives on the Worker's `workers.dev` hostname; for an extra layer, put an Access policy in front of it. The routes, the row fields and the log events are in the [Ops API reference](docs/reference/ops-api.md).
+`GET /health` is public. Everything else needs `Authorization: Bearer <OPS_TOKEN>` (≥ 32 characters; while it is unset or shorter, every ops route answers 404) and lets an operator list tenants with their queue counts, list and read a tenant's rows, download the stored `.eml`, requeue one row or every `dead` or `rejected` row, and delete a row. One token per Worker — tenants never receive it. The ops API lives on the Worker's `workers.dev` hostname; for an extra layer, put an Access policy in front of it. The routes, the row fields and the log events are in the [Ops API reference](https://docs.avunu.net/cloudflare-email/docs/reference/ops-api/).
 
 ## Deployment
 
 A Worker is three files in the fleet — `index.ts` (the wrapper above), `tenants.json` and `wrangler.jsonc` (the name, the account, the `INBOX` R2 binding, the `INBOX_QUEUE` Durable Object binding and its `new_sqlite_classes` migration) — plus, once per Worker, an R2 bucket (with a lifecycle rule as a safety net for the purge) and the `OPS_TOKEN` secret, and, once per tenant, a `TENANT_<SLUG>` secret and the Email Routing rules that send its addresses to the Worker. Email Routing can only hand mail to a Worker in the **same Cloudflare account as the zone**, which is what decides between the shared relay and a dedicated Worker for a client that owns its account.
 
-Requires the Workers Paid plan (Durable Objects). No `nodejs_compat`: the relay uses Web APIs only. The walk-through, with the Wrangler configuration and every command, is [Deploying the relay](docs/deploying-the-relay.md).
+Requires the Workers Paid plan (Durable Objects). No `nodejs_compat`: the relay uses Web APIs only. The walk-through, with the Wrangler configuration and every command, is [Deploying the relay](https://docs.avunu.net/cloudflare-email/docs/deploying-the-relay/).
 
 ## Develop & test
 
@@ -112,13 +112,13 @@ Conventional Commits on `main` drive release-please; merging the release PR tags
 
 ## Part of the Cloudflare Email suite
 
-Four open-source projects work together to give business systems email without SMTP credentials or IMAP polling:
+Four open-source projects work together to give business systems email without SMTP credentials or IMAP polling. Their shared documentation, the inbound contract and its test vectors live in the suite repository, [Avunu/cloudflare-email](https://github.com/Avunu/cloudflare-email), which links each project in as a submodule:
 
-| Project                                                                                 | Role                                                                                                                       |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [cloudflare-email-relay](https://github.com/Avunu/cloudflare-email-relay)               | Multi-tenant inbound Worker: stores each message in R2, then delivers it to the right system with signed, retried requests |
-| [cloudflare_email_delivery](https://github.com/Avunu/cloudflare_email_delivery)         | Frappe and ERPNext adapter                                                                                                 |
-| [mail_cloudflare](https://github.com/Avunu/avunu-odoo-addons/tree/18.0/mail_cloudflare) | Odoo adapter                                                                                                               |
-| [wordpress-cloudflare-email](https://github.com/Avunu/wordpress-cloudflare-email)       | WordPress plugin: outbound mail and a delivery log                                                                         |
+| Project                                                                           | Role                                                                                                                       |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [cloudflare-email-relay](https://github.com/Avunu/cloudflare-email-relay)         | Multi-tenant inbound Worker: stores each message in R2, then delivers it to the right system with signed, retried requests |
+| [cloudflare_email_delivery](https://github.com/Avunu/cloudflare_email_delivery)   | Frappe and ERPNext adapter                                                                                                 |
+| [mail_cloudflare](https://github.com/Avunu/mail-addons/tree/18.0/mail_cloudflare) | Odoo adapter                                                                                                               |
+| [wordpress-cloudflare-email](https://github.com/Avunu/wordpress-cloudflare-email) | WordPress plugin: outbound mail and a delivery log                                                                         |
 
 Need it set up for your business? [Avunu](https://avunu.net) can help.

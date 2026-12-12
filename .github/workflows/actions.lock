@@ -10,7 +10,6 @@ workflows:
         - 'actions/setup-node@v7.1.0'
     '.github/workflows/dependabot-auto-merge.yml':
         - 'dependabot/fetch-metadata@v3.1.0'
-    '.github/workflows/docs.yml': []
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.1.0'
