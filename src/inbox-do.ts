@@ -587,7 +587,7 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 		const signature = await signBody(config.webhookSecret, timestamp, body);
 		const headers: Record<string, string> = {
 			"Content-Type": "message/rfc822",
-			"User-Agent": `cloudflare-email-relay/${VERSION}`,
+			"User-Agent": `email-relay-worker/${VERSION}`,
 			"X-Email-Relay-Id": row.id,
 			"X-Email-Relay-Tenant": config.tenant.slug,
 			"X-Email-Relay-Timestamp": String(timestamp),

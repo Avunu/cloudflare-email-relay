@@ -4,7 +4,7 @@
 	// tenants.json per Worker. This file exists for `wrangler dev`, `wrangler types` and editors;
 	// local secrets come from .dev.vars (see .dev.vars.example).
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "cloudflare-email-relay",
+	"name": "email-relay-worker",
 	"main": "dev/index.ts",
 	"compatibility_date": "2026-08-22",
 	// Deliberately no compatibility_flags: the relay uses Web APIs only (crypto.subtle, streams,

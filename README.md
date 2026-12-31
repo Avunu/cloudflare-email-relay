@@ -1,4 +1,4 @@
-# @avunu/cloudflare-email-relay
+# @avunu/email-relay-worker
 
 **Documentation:** [docs.avunu.net/cloudflare-email/](https://docs.avunu.net/cloudflare-email/) covers the whole Cloudflare Email suite: how it works, deploying the relay, the Frappe/ERPNext, Odoo and WordPress adapters, troubleshooting and the ops API. Its source, with the inbound contract's shared test vectors, is the suite repository [Avunu/cloudflare-email](https://github.com/Avunu/cloudflare-email).
 
@@ -21,7 +21,7 @@ A recipient whose domain belongs to no tenant, or to a disabled one, is **reject
 ## What it exports
 
 ```ts
-import { createRelay } from "@avunu/cloudflare-email-relay";
+import { createRelay } from "@avunu/email-relay-worker";
 import tenants from "./tenants.json";
 
 const relay = createRelay({ tenants });
@@ -29,7 +29,7 @@ export default relay.handler; // email() + fetch()
 export const { InboxQueue } = relay; // the Durable Object, bound to this table
 ```
 
-`createRelay({ tenants, keyPrefix? })` validates the table (a bad table throws, so it fails the deploy) and returns the handler plus the `InboxQueue` class the wrapper must re-export under that exact name for `wrangler.jsonc` to bind. Also exported: the zod schemas and helpers (`TenantSchema`, `TenantTableSchema`, `TenantSecretSchema`, `parseTenantTable`, `parseTenantSecret`, `secretNameFor`, `SLUG_PATTERN`, `DOMAIN_PATTERN`), `TenantRegistry`, the record types and `VERSION`. The schemas alone are available from `@avunu/cloudflare-email-relay/tenants`, which runs in plain Node so a fleet's CI can validate its tables with the Worker's own rules.
+`createRelay({ tenants, keyPrefix? })` validates the table (a bad table throws, so it fails the deploy) and returns the handler plus the `InboxQueue` class the wrapper must re-export under that exact name for `wrangler.jsonc` to bind. Also exported: the zod schemas and helpers (`TenantSchema`, `TenantTableSchema`, `TenantSecretSchema`, `parseTenantTable`, `parseTenantSecret`, `secretNameFor`, `SLUG_PATTERN`, `DOMAIN_PATTERN`), `TenantRegistry`, the record types and `VERSION`. The schemas alone are available from `@avunu/email-relay-worker/tenants`, which runs in plain Node so a fleet's CI can validate its tables with the Worker's own rules.
 
 ## How it works
 
@@ -52,7 +52,7 @@ Each attempt is `POST <tenant's inboundUrl>` with the stored message as the body
 | X-Email-Relay-Signature           | v1= + hex HMAC-SHA256(secret, "<timestamp>." + body bytes)                             |
 | X-Email-Relay-Envelope-From / -To | the SMTP envelope (percent-encoded if not printable ASCII; From is empty for a bounce) |
 | X-Email-Relay-Attempt             | 1-based attempt number                                                                 |
-| User-Agent                        | cloudflare-email-relay/<version>                                                       |
+| User-Agent                        | email-relay-worker/<version>                                                           |
 | CF-Access-Client-Id / -Secret     | only when the tenant's secret carries an Access service token                          |
 
 The body already contains `Delivered-To` (the envelope recipient — the ERP should check its domain is one it owns) and `Return-Path` (`<>` for a bounce) as its first two header lines.
@@ -108,7 +108,7 @@ The integration suites run the relay against a fake Odoo and a fake Frappe with 
 
 ## Publishing
 
-Conventional Commits on `main` drive release-please; merging the release PR tags `v<version>` and publishes to GitHub Packages. `src/version.ts` carries the version the relay sends as its `User-Agent`.
+Conventional Commits on `main` drive release-please; merging the release PR tags `v<version>` and publishes to npm. `src/version.ts` carries the version the relay sends as its `User-Agent`.
 
 ## Part of the Cloudflare Email suite
 
@@ -116,9 +116,13 @@ Four open-source projects work together to give business systems email without S
 
 | Project                                                                           | Role                                                                                                                       |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [cloudflare-email-relay](https://github.com/Avunu/cloudflare-email-relay)         | Multi-tenant inbound Worker: stores each message in R2, then delivers it to the right system with signed, retried requests |
+| [email-relay-worker](https://github.com/Avunu/email-relay-worker)                 | Multi-tenant inbound Worker: stores each message in R2, then delivers it to the right system with signed, retried requests |
 | [cloudflare_email_delivery](https://github.com/Avunu/cloudflare_email_delivery)   | Frappe and ERPNext adapter                                                                                                 |
 | [mail_cloudflare](https://github.com/Avunu/mail-addons/tree/18.0/mail_cloudflare) | Odoo adapter                                                                                                               |
 | [wordpress-cloudflare-email](https://github.com/Avunu/wordpress-cloudflare-email) | WordPress plugin: outbound mail and a delivery log                                                                         |
 
 Need it set up for your business? [Avunu](https://avunu.net) can help.
+
+## Trademarks
+
+Cloudflare is a trademark of Cloudflare, Inc. This project is not affiliated with or endorsed by Cloudflare.

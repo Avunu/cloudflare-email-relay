@@ -66,7 +66,7 @@ export interface Relay {
  * Build the relay for one tenant table.
  *
  * ```ts
- * import { createRelay } from "@avunu/cloudflare-email-relay";
+ * import { createRelay } from "@avunu/email-relay-worker";
  * import tenants from "./tenants.json";
  * const relay = createRelay({ tenants });
  * export default relay.handler;

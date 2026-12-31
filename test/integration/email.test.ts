@@ -165,7 +165,7 @@ describe("delivery", () => {
 		expect(hit.path).toBe("/mail_cloudflare/inbound/test-server-key");
 		const { headers } = hit;
 		expect(headers["content-type"]).toBe("message/rfc822");
-		expect(headers["user-agent"]).toBe(`cloudflare-email-relay/${VERSION}`);
+		expect(headers["user-agent"]).toBe(`email-relay-worker/${VERSION}`);
 		expect(headers["x-email-relay-id"]).toBe(row.id);
 		expect(headers["x-email-relay-tenant"]).toBe("alpha");
 		expect(headers["x-email-relay-attempt"]).toBe("1");
