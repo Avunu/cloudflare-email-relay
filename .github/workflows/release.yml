@@ -1,21 +1,23 @@
 name: Release
 
-# Release Please maintains a release PR from Conventional Commits on main. When it is merged the
-# package is tagged v{version} and published to GitHub Packages; src/version.ts carries an
-# `x-release-please-version` marker so the User-Agent the relay sends matches the release.
+# Release Please maintains a release PR from Conventional Commits on main. Merging it tags v{version}
+# and publishes the package to npm. src/version.ts carries an `x-release-please-version` marker so
+# the User-Agent the relay sends matches the release.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
-  packages: write
+permissions: {}
 
 jobs:
   release:
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted","nixos"]') }}
+    runs-on: [self-hosted, nixos]
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Release Please
         id: release
@@ -23,20 +25,23 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
+  publish:
+    needs: release
+    if: ${{ needs.release.outputs.created }}
+    # npm trusts this workflow by name, so there is no token to keep. It does so on GitHub's own
+    # runners only.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
       - uses: actions/checkout@v7.0.1
-        if: ${{ steps.release.outputs.release_created }}
-
-      - uses: actions/setup-node@v7.2.0
-        if: ${{ steps.release.outputs.release_created }}
         with:
-          node-version: 22
-          registry-url: https://npm.pkg.github.com
-          scope: "@avunu"
-
-      - name: Publish @avunu/cloudflare-email-relay
-        if: ${{ steps.release.outputs.release_created }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          npm ci
-          npm publish
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm publish
