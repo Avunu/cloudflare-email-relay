@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.1.0](https://github.com/Avunu/cloudflare-email-relay/compare/cloudflare-email-relay-v2.0.1...cloudflare-email-relay-v2.1.0) (2026-12-30)
+
+
+### Features
+
+* an lmtp platform, for a mail server behind cloudflare-email-lmtp ([#72](https://github.com/Avunu/cloudflare-email-relay/issues/72)) ([eac35e1](https://github.com/Avunu/cloudflare-email-relay/commit/eac35e1bdfbd94b8c19ad42be4f513905a835dc4))
+
+
+### Bug Fixes
+
+* **deps:** Bump @cloudflare/workers-types ([#74](https://github.com/Avunu/cloudflare-email-relay/issues/74)) ([a0dd451](https://github.com/Avunu/cloudflare-email-relay/commit/a0dd451d75dc0542eb0441caa4bad3b69dd5a865))
+* **deps:** Bump @cloudflare/workers-types ([#78](https://github.com/Avunu/cloudflare-email-relay/issues/78)) ([aa72f71](https://github.com/Avunu/cloudflare-email-relay/commit/aa72f71472fb059a0e2d1a5ce97c4f109edffff1))
+* **deps:** Bump @cloudflare/workers-types ([#80](https://github.com/Avunu/cloudflare-email-relay/issues/80)) ([36a82f4](https://github.com/Avunu/cloudflare-email-relay/commit/36a82f4a6703b43e2c847bf2ebfd7efef625a9da))
+* **deps:** Bump @cloudflare/workers-types ([#83](https://github.com/Avunu/cloudflare-email-relay/issues/83)) ([cc3a61f](https://github.com/Avunu/cloudflare-email-relay/commit/cc3a61fbe2e0a2d09f153ea91897ae892dc2bbe6))
+* **deps:** Bump @cloudflare/workers-types ([#86](https://github.com/Avunu/cloudflare-email-relay/issues/86)) ([ce5d81e](https://github.com/Avunu/cloudflare-email-relay/commit/ce5d81e40a4e1b73547989742c4f673869833aa1))
+* **deps:** Bump actions/setup-node ([#69](https://github.com/Avunu/cloudflare-email-relay/issues/69)) ([288768b](https://github.com/Avunu/cloudflare-email-relay/commit/288768bb331e1f536422739ae1fcddc8caf791bc))
+* **deps:** Bump googleapis/release-please-action ([#76](https://github.com/Avunu/cloudflare-email-relay/issues/76)) ([db135bd](https://github.com/Avunu/cloudflare-email-relay/commit/db135bdb72a84ca8a1e1548d696069e8ef499eae))
+* **deps:** Bump googleapis/release-please-action ([#81](https://github.com/Avunu/cloudflare-email-relay/issues/81)) ([0b770a5](https://github.com/Avunu/cloudflare-email-relay/commit/0b770a5c216c1ccc83d8fcf344a66a7dbca00e9c))
+* **deps:** Bump the npm group with 2 updates ([#64](https://github.com/Avunu/cloudflare-email-relay/issues/64)) ([bd3c0af](https://github.com/Avunu/cloudflare-email-relay/commit/bd3c0af33fcdebbe4ae52274218cf06e6397d21f))
+* **deps:** Bump the npm group with 2 updates ([#65](https://github.com/Avunu/cloudflare-email-relay/issues/65)) ([77fa962](https://github.com/Avunu/cloudflare-email-relay/commit/77fa962f6cb1ed4c8b976c48e734563dfb8090f4))
+* **deps:** Bump the npm group with 2 updates ([#66](https://github.com/Avunu/cloudflare-email-relay/issues/66)) ([d71b381](https://github.com/Avunu/cloudflare-email-relay/commit/d71b3814259d34c75fd9a37802d6ef49452cc7b4))
+* **deps:** Bump the npm group with 2 updates ([#67](https://github.com/Avunu/cloudflare-email-relay/issues/67)) ([1a155cb](https://github.com/Avunu/cloudflare-email-relay/commit/1a155cbab526b9be4368a42068f0b510bbc761e2))
+* **deps:** Bump the npm group with 2 updates ([#68](https://github.com/Avunu/cloudflare-email-relay/issues/68)) ([437a2eb](https://github.com/Avunu/cloudflare-email-relay/commit/437a2ebee85c3614cbc3d16f068fb87fbf0856e0))
+* **deps:** Bump the npm group with 2 updates ([#70](https://github.com/Avunu/cloudflare-email-relay/issues/70)) ([406749a](https://github.com/Avunu/cloudflare-email-relay/commit/406749a94aa7a10a7c546cfe17b288bfc108895d))
+* **deps:** Bump the npm group with 2 updates ([#79](https://github.com/Avunu/cloudflare-email-relay/issues/79)) ([0fe64e3](https://github.com/Avunu/cloudflare-email-relay/commit/0fe64e3a12eeff9eb6b7ffc7cc4a5c464016b85b))
+* **deps:** Bump the npm group with 3 updates ([#82](https://github.com/Avunu/cloudflare-email-relay/issues/82)) ([e94848a](https://github.com/Avunu/cloudflare-email-relay/commit/e94848a26183c2b452dbe16fc27559f86ee58127))
+* **deps:** Bump the npm group with 3 updates ([#87](https://github.com/Avunu/cloudflare-email-relay/issues/87)) ([a864429](https://github.com/Avunu/cloudflare-email-relay/commit/a864429d02f9913ed8c25f748b1cacbbdc810497))
+* **deps:** Bump the npm group with 4 updates ([#75](https://github.com/Avunu/cloudflare-email-relay/issues/75)) ([cc9d209](https://github.com/Avunu/cloudflare-email-relay/commit/cc9d2095c5cc5ddc8eba4b33ede054f07f5fed95))
+* **deps:** Bump the npm group with 4 updates ([#85](https://github.com/Avunu/cloudflare-email-relay/issues/85)) ([36d72e3](https://github.com/Avunu/cloudflare-email-relay/commit/36d72e3dc98490b79b8149f22e4e6f0702c1cc72))
+* **deps:** Bump wrangler from 4.171.1 to 4.172.1 in the npm group ([#77](https://github.com/Avunu/cloudflare-email-relay/issues/77)) ([6b11290](https://github.com/Avunu/cloudflare-email-relay/commit/6b1129016f41d5a54ce1edff6cf81959c7ea6916))
+* **deps:** Bump wrangler from 4.173.1 to 4.175.0 in the npm group ([#84](https://github.com/Avunu/cloudflare-email-relay/issues/84)) ([2451525](https://github.com/Avunu/cloudflare-email-relay/commit/2451525589d0ff9c1df6dc0f46b4dad9afc3f3c9))
+* **deps:** Bump wrangler from 4.176.2 to 4.177.0 in the npm group ([#88](https://github.com/Avunu/cloudflare-email-relay/issues/88)) ([002bac9](https://github.com/Avunu/cloudflare-email-relay/commit/002bac98156c07a102ae206ce034e68fc16ea675))
+
 ## [2.0.1](https://github.com/Avunu/cloudflare-email-relay/compare/cloudflare-email-relay-v2.0.0...cloudflare-email-relay-v2.0.1) (2026-11-22)
 
 
