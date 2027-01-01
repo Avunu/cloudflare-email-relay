@@ -26,5 +26,10 @@
 	// classes provide. Wrappers must declare this same tag and never edit it.
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["InboxQueue"] }],
 
+	// EMAIL: what POST /send/<slug> sends through. The sender's domain must be onboarded for Email
+	// Sending in this account. Leave the binding out for a relay that only receives. `wrangler dev`
+	// simulates it: nothing leaves the machine.
+	"send_email": [{ "name": "EMAIL" }],
+
 	// No vars: every tunable is per tenant, in the table. OPS_TOKEN and TENANT_<SLUG> are secrets.
 }

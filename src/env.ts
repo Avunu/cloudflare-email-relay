@@ -15,6 +15,11 @@ export interface RelayEnv {
 	INBOX: R2Bucket;
 	/** The delivery queues: one Durable Object per tenant, addressed as idFromName(slug). */
 	INBOX_QUEUE: DurableObjectNamespace<InboxQueue>;
+	/**
+	 * The `send_email` binding behind `POST /send/<slug>`. Optional: without it the relay only
+	 * receives, and a correctly signed send request is answered 403.
+	 */
+	EMAIL?: SendEmail;
 	/** Bearer token for the /tenants routes (≥ 32 characters). Unset = every ops route answers 404. */
 	OPS_TOKEN?: string;
 	/**

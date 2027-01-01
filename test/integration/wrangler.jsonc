@@ -9,5 +9,6 @@
 	"durable_objects": {
 		"bindings": [{ "name": "INBOX_QUEUE", "class_name": "InboxQueue" }],
 	},
+	"send_email": [{ "name": "EMAIL" }],
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["InboxQueue"] }],
 }
