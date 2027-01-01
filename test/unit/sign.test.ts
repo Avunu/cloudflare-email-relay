@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { hmacSha256Hex, signBody, signaturePayload, unixSeconds } from "../../src/lib/sign";
+import {
+	hmacSha256Hex,
+	signBody,
+	signSend,
+	signaturePayload,
+	unixSeconds,
+} from "../../src/lib/sign";
 
 const enc = new TextEncoder();
 
@@ -55,6 +61,24 @@ describe("signBody", () => {
 	it("is deterministic for identical inputs", async () => {
 		const body = enc.encode("hello");
 		expect(await signBody(SECRET, TIMESTAMP, body)).toBe(await signBody(SECRET, TIMESTAMP, body));
+	});
+});
+
+describe("signSend", () => {
+	const ID = "0123456789abcdef";
+
+	it("matches Python's hmac module on the shared vector", async () => {
+		// Hmac.new(b"key", b"send.1700000000.0123456789abcdef.hello", sha256)
+		expect(await signSend(SECRET, String(TIMESTAMP), ID, enc.encode("hello"))).toBe(
+			"v1=5857988a9e1ecc94b4afe14f9486faaf347e04c229f3dca64c0003f40954779a",
+		);
+	});
+
+	it("covers the id, and never equals a delivery's signature", async () => {
+		const body = enc.encode("hello");
+		const reference = await signSend(SECRET, String(TIMESTAMP), ID, body);
+		expect(await signSend(SECRET, String(TIMESTAMP), "fedcba9876543210", body)).not.toBe(reference);
+		expect(await signBody(SECRET, TIMESTAMP, body)).not.toBe(reference);
 	});
 });
 

@@ -71,7 +71,21 @@ const SCHEMA = [
 	"CREATE INDEX IF NOT EXISTS inbox_purge_at ON inbox (purge_at)",
 	// The instance's identity (key "tenant"), written by the first enqueue().
 	"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+	// Recent outbound sends by the id the ERP signed: what makes a repeated request a no-op. A row
+	// without a message_id is a send whose outcome is not known yet.
+	`CREATE TABLE IF NOT EXISTS sends (
+		id TEXT PRIMARY KEY,
+		started_at INTEGER NOT NULL,
+		message_id TEXT
+	)`,
+	"CREATE INDEX IF NOT EXISTS sends_started_at ON sends (started_at)",
 ];
+
+/**
+ * How long a send's id is remembered. A signed request is only accepted within five minutes of its
+ * timestamp, so anything comfortably past ten minutes closes the replay window.
+ */
+const SEND_MEMORY_MS = 3_600_000;
 
 /** Longest remote reference kept; ERPs answer with a record id or name, never prose. */
 const MAX_REMOTE_REF_CHARS = 200;
@@ -136,6 +150,16 @@ export type RetryResult = "requeued" | "not_found" | "already_pending";
  * refusal because this instance serves another tenant — a bug the caller must fail loudly on.
  */
 export type EnqueueResult = "enqueued" | "duplicate" | "foreign_tenant";
+
+/**
+ * What beginSend() found: a new id, now claimed; one already sent (with Cloudflare's message id);
+ * one whose send has not reported back; or an instance that serves another tenant.
+ */
+export type BeginSendResult =
+	| { state: "claimed" }
+	| { state: "sent"; messageId: string }
+	| { state: "in_progress" }
+	| { state: "foreign_tenant" };
 
 /** The statuses retryAll() accepts: the two an operator can do something about. */
 export type RetryableStatus = "dead" | "rejected";
@@ -367,6 +391,43 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 		return "enqueued";
 	}
 
+	/**
+	 * Claim an outbound send. The insert is the lock: of two concurrent requests with one id exactly
+	 * one gets `claimed`. A claim whose Worker died is never handed out again — the message may have
+	 * gone out, and a failure the ERP shows is better than a second copy the recipient gets.
+	 */
+	beginSend(tenant: string, id: string): BeginSendResult {
+		if (!this.bindTenant(tenant)) {
+			logEvent("error", "send_foreign_tenant", {
+				tenant: this.tenantSlug(),
+				requested: tenant,
+				id,
+			});
+			return { state: "foreign_tenant" };
+		}
+		const now = Date.now();
+		this.sql.exec("DELETE FROM sends WHERE started_at < ?", now - SEND_MEMORY_MS);
+		const claimed = this.sql
+			.exec("INSERT OR IGNORE INTO sends (id, started_at) VALUES (?, ?) RETURNING id", id, now)
+			.toArray();
+		if (claimed.length > 0) {
+			return { state: "claimed" };
+		}
+		const { message_id: messageId } = this.sql
+			.exec<{ message_id: string | null }>("SELECT message_id FROM sends WHERE id = ?", id)
+			.one();
+		return messageId === null ? { state: "in_progress" } : { state: "sent", messageId };
+	}
+
+	/** Record a send's outcome: Cloudflare's message id, or null when it failed and may be retried. */
+	endSend(id: string, messageId: string | null): void {
+		if (messageId === null) {
+			this.sql.exec("DELETE FROM sends WHERE id = ?", id);
+		} else {
+			this.sql.exec("UPDATE sends SET message_id = ? WHERE id = ?", messageId, id);
+		}
+	}
+
 	/** How many rows sit in each status. Cheap enough to run for every tenant on a listing. */
 	counts(): InboxCounts {
 		const counts: InboxCounts = { pending: 0, delivered: 0, rejected: 0, dead: 0 };
@@ -555,9 +616,14 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 			throw new RangeError("queue instance has pending rows but no tenant");
 		}
 		const config = this.registry.resolve(slug, this.env);
+		const { inboundUrl } = config;
+		if (inboundUrl === null) {
+			// Queued while the tenant still received mail: there is nowhere to deliver it any more.
+			throw new TenantConfigError(slug, "has no inboundUrl, and the tenant has queued mail");
+		}
 		for (const row of due) {
 			try {
-				await this.deliver(row, config);
+				await this.deliver(row, config, inboundUrl);
 			} catch (error) {
 				logEvent("error", "delivery_error", {
 					tenant: slug,
@@ -573,7 +639,7 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 	 * rejects a timestamp more than five minutes old, so a signature from an earlier attempt would be
 	 * useless, and keeping it would only put secret-derived material on disk.
 	 */
-	private async deliver(row: InboxRow, config: TenantConfig): Promise<void> {
+	private async deliver(row: InboxRow, config: TenantConfig, inboundUrl: string): Promise<void> {
 		const attempt = row.attempts + 1;
 		const object = await this.env.INBOX.get(row.r2_key);
 		if (object === null) {
@@ -606,7 +672,7 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 		try {
 			// redirect: "manual" — following a redirect would replay the signed body to an origin
 			// nobody vetted; a 3xx is classified as a rejection instead so the URL gets fixed.
-			response = await fetch(config.inboundUrl, {
+			response = await fetch(inboundUrl, {
 				method: "POST",
 				headers,
 				body,

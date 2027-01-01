@@ -2,6 +2,7 @@
 import type { RelayEnv } from "./env";
 import { handleEmail } from "./handlers/email";
 import { handleOps } from "./handlers/ops";
+import { handleSend, isSendPath } from "./handlers/send";
 import { InboxQueue } from "./inbox-do";
 import type { InboxQueue as InboxQueueType } from "./inbox-do";
 import { json } from "./lib/http";
@@ -98,7 +99,9 @@ export function createRelay(options: RelayOptions): Relay {
 			},
 			async fetch(request: Request, env: RelayEnv, _ctx: ExecutionContext): Promise<Response> {
 				try {
-					return await handleOps(request, env, registry);
+					return await (isSendPath(new URL(request.url).pathname)
+						? handleSend(request, env, registry)
+						: handleOps(request, env, registry));
 				} catch (error) {
 					logEvent("error", "unhandled_error", {
 						path: new URL(request.url).pathname,

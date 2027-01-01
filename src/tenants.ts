@@ -1,5 +1,5 @@
 import type { RelayEnv } from "./env";
-import { parseTenantSecret, secretNameFor, wildcardBase } from "./tenant-schema";
+import { domainMatches, parseTenantSecret, secretNameFor, wildcardBase } from "./tenant-schema";
 import type { Tenant, TenantTable } from "./tenant-schema";
 
 // ---------------------------------------------------------------------------
@@ -24,8 +24,11 @@ export interface AccessCredentials {
 /** Everything one delivery attempt needs, resolved for one tenant. */
 export interface TenantConfig {
 	readonly tenant: Tenant;
-	/** Where deliveries are POSTed. Embeds the ERP's per-server key — never log it. */
-	readonly inboundUrl: string;
+	/**
+	 * Where deliveries are POSTed; null for a tenant that only sends. Embeds the ERP's per-server key
+	 * — never log it.
+	 */
+	readonly inboundUrl: string | null;
 	readonly webhookSecret: string;
 	readonly access: AccessCredentials | null;
 	readonly retentionMs: number;
@@ -131,6 +134,18 @@ export class TenantRegistry {
 	}
 
 	/**
+	 * Whether a tenant may send from an address: one on a domain routed to it, by the rule inbound
+	 * mail is routed with, or on one of its `sendDomains`.
+	 */
+	maySend(tenant: Tenant, address: string): boolean {
+		if (this.route(address)?.slug === tenant.slug) {
+			return true;
+		}
+		const domain = domainOf(address);
+		return domain !== null && tenant.sendDomains.some((claim) => domainMatches(domain, claim));
+	}
+
+	/**
 	 * The row merged with its Worker secret. Throws TenantConfigError for an unknown slug or a
 	 * missing/blank/malformed secret; the error names the secret and its bad fields, never values.
 	 */
@@ -150,9 +165,12 @@ export class TenantRegistry {
 		} catch (error) {
 			throw new TenantConfigError(slug, error instanceof Error ? error.message : String(error));
 		}
+		if (secret.inboundUrl === undefined && tenant.domains.length > 0) {
+			throw new TenantConfigError(slug, "inboundUrl is missing, and the tenant receives mail");
+		}
 		return {
 			tenant,
-			inboundUrl: secret.inboundUrl,
+			inboundUrl: secret.inboundUrl ?? null,
 			webhookSecret: secret.secret,
 			access:
 				secret.accessClientId !== undefined && secret.accessClientSecret !== undefined

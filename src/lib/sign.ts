@@ -51,3 +51,19 @@ export async function signBody(
 ): Promise<string> {
 	return `v1=${await hmacSha256Hex(secret, signaturePayload(timestamp, body))}`;
 }
+
+/**
+ * The signature an ERP puts on a send request (`POST /send/<slug>`): the same key and the same
+ * `v1=` scheme over `"send.<timestamp>.<id>."` followed by the body bytes. The leading word keeps
+ * the two directions apart — a delivery's payload always starts with digits, so a signature
+ * captured from one direction never verifies in the other — and the id is covered because it is
+ * what makes a replayed request a no-op.
+ */
+export async function signSend(
+	secret: string,
+	timestamp: string,
+	id: string,
+	body: ByteSource,
+): Promise<string> {
+	return `v1=${await hmacSha256Hex(secret, concatBytes(enc.encode(`send.${timestamp}.${id}.`), body))}`;
+}

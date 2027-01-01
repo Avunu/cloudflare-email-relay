@@ -67,7 +67,7 @@ export async function deliverToWorker(message: MockMessage, override?: RelayEnv)
 export function tenantOf(to: string): string {
 	const domain = domainOf(to) ?? "";
 	const hit = TEST_TENANTS.find((tenant) =>
-		tenant.domains.some((d) => (d.startsWith("*.") ? domain.endsWith(d.slice(1)) : d === domain)),
+		tenant.domains?.some((d) => (d.startsWith("*.") ? domain.endsWith(d.slice(1)) : d === domain)),
 	);
 	if (hit === undefined) {
 		throw new Error(`no fixture tenant serves ${to}`);

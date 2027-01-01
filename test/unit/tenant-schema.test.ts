@@ -79,6 +79,7 @@ describe("parseTenantTable", () => {
 			slug: "acme",
 			platform: "odoo",
 			domains: ["acme.example"],
+			sendDomains: [],
 			enabled: true,
 			retentionDays: 30,
 			maxAttempts: 32,
@@ -136,6 +137,15 @@ describe("parseTenantTable", () => {
 		);
 		expect(failure({ acme: tenant() })).toContain("(root)");
 		expect(failure("nope")).toContain("(root)");
+	});
+
+	it("lets tenants share a domain to send from, but not one to receive on", () => {
+		const site = { slug: "site", platform: "wordpress", sendDomains: ["acme.example"] };
+		const [, parsed] = parseTenantTable([tenant(), site, { ...site, slug: "shop" }]);
+		expect(parsed).toMatchObject({ domains: [], sendDomains: ["acme.example"] });
+		expect(failure([{ ...site, domains: ["acme.example"] }])).toContain("receives no mail");
+		expect(failure([{ ...site, sendDomains: ["Acme.example"] }])).toContain("sendDomains[0]");
+		expect(failure([{ ...site, sendDomains: [] }])).toContain("[0].domains");
 	});
 
 	it("rejects duplicate slugs and duplicate domains across rows", () => {
@@ -204,7 +214,6 @@ describe("parseTenantSecret", () => {
 
 	it("rejects non-JSON, bad URLs, short secrets and half an Access token", () => {
 		expect(() => parseTenantSecret("{not json")).toThrow("not valid JSON");
-		expect(() => parseTenantSecret(JSON.stringify({ secret: SECRET }))).toThrow("inboundUrl");
 		for (const inboundUrl of ["ftp://x.example/a", "mailto:x@example", "erp.example", "https://"]) {
 			expect(() => parseTenantSecret(JSON.stringify({ inboundUrl, secret: SECRET }))).toThrow(
 				"inboundUrl",

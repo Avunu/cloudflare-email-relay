@@ -15,6 +15,7 @@ export const FRAPPE_ORIGIN = "https://frappe-beta.test";
 export const FRAPPE_INBOUND_URL = `${FRAPPE_ORIGIN}/api/method/cloudflare_email_delivery.api.inbound?key=test-account-key`;
 export const ALPHA_SECRET = "alpha-integration-secret-0123456789";
 export const BETA_SECRET = "beta-integration-secret-0123456789";
+export const SITE_SECRET = "site-integration-secret-0123456789";
 export const OPS_TOKEN = "integration-ops-token-0123456789-abcdef";
 export const CONTROL_ORIGIN = "https://control.test";
 
@@ -37,12 +38,14 @@ const TUNABLES: Omit<TenantInput, "slug" | "platform" | "domains"> = {
  * - `beta` — a Frappe site, on `beta.test`; answers in Frappe's `{"message": …}` shape.
  * - `gamma` — disabled: its mail is rejected at intake.
  * - `delta` — enabled, but its TENANT_DELTA secret is malformed: its rows never deliver.
+ * - `site` — a WordPress site: sends from a domain alpha receives on, and receives nothing.
  */
 export const TEST_TENANTS: readonly TenantInput[] = [
 	{ slug: "alpha", platform: "odoo", domains: ["alpha.test", "*.alpha.test"], ...TUNABLES },
 	{ slug: "beta", platform: "frappe", domains: ["beta.test"], ...TUNABLES },
 	{ slug: "gamma", platform: "odoo", domains: ["gamma.test"], enabled: false, ...TUNABLES },
 	{ slug: "delta", platform: "odoo", domains: ["delta.test"], ...TUNABLES },
+	{ slug: "site", platform: "wordpress", sendDomains: ["alpha.test", "*.site.test"], ...TUNABLES },
 ];
 
 // oxfmt rewrites escape sequences inside string literals into the bytes they denote, so the line
@@ -81,6 +84,7 @@ export const BINDINGS = {
 	TENANT_BETA: JSON.stringify({ inboundUrl: FRAPPE_INBOUND_URL, secret: BETA_SECRET }),
 	TENANT_GAMMA: JSON.stringify({ inboundUrl: ODOO_INBOUND_URL, secret: ALPHA_SECRET }),
 	TENANT_DELTA: "{not json",
+	TENANT_SITE: JSON.stringify({ secret: SITE_SECRET }),
 } as const;
 
 /** One delivery as the fake ERP received it. */
