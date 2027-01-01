@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.2.0](https://github.com/Avunu/email-relay-worker/compare/v2.1.0...v2.2.0) (2027-01-01)
+
+
+### Features
+
+* send outbound mail for tenants, signed with the same secret ([#91](https://github.com/Avunu/email-relay-worker/issues/91)) ([3f886c0](https://github.com/Avunu/email-relay-worker/commit/3f886c0564cd04d5ffd4753e2f36dfa93de83868))
+
+
+### Bug Fixes
+
+* **deps:** Bump @cloudflare/workers-types ([#90](https://github.com/Avunu/email-relay-worker/issues/90)) ([a0e5117](https://github.com/Avunu/email-relay-worker/commit/a0e51179e316470ab70b7582d64c224002a27bba))
+
 ## [2.1.0](https://github.com/Avunu/cloudflare-email-relay/compare/cloudflare-email-relay-v2.0.1...cloudflare-email-relay-v2.1.0) (2026-12-30)
 
 
