@@ -96,6 +96,19 @@ describe("TenantRegistry.resolve", () => {
 		});
 	});
 
+	it("needs an inboundUrl only for a tenant that receives mail", () => {
+		const secret = JSON.stringify({ secret: SECRET });
+		expect(() => registry.resolve("acme", { TENANT_ACME: secret })).toThrow("inboundUrl");
+		const site = new TenantRegistry(
+			parseTenantTable([{ slug: "site", platform: "wordpress", sendDomains: ["acme.example"] }]),
+		);
+		expect(site.resolve("site", { TENANT_SITE: secret })).toMatchObject({
+			inboundUrl: null,
+			webhookSecret: SECRET,
+		});
+		expect(site.route("info@acme.example")).toBeNull();
+	});
+
 	it("throws a TenantConfigError naming the secret for an unknown, unset or bad secret", () => {
 		const failure = (slug: string, e: Record<string, string | undefined>): TenantConfigError => {
 			try {

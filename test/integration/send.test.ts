@@ -5,7 +5,7 @@ import type { RelayEnv } from "../../src/env";
 import { MAX_SEND_BYTES } from "../../src/handlers/send";
 import { signBody, signSend, unixSeconds } from "../../src/lib/sign";
 import { queue } from "./helpers";
-import { ALPHA_SECRET, BETA_SECRET } from "./outbound";
+import { ALPHA_SECRET, BETA_SECRET, SITE_SECRET } from "./outbound";
 import worker from "./worker";
 
 const MAIL = {
@@ -179,6 +179,23 @@ describe("POST /send/:slug", () => {
 		}
 		expect((await send({ ...MAIL, from: "erp@mail.alpha.test" })).status).toBe(200);
 		expect(email.sent).toHaveLength(1);
+	});
+
+	it("lets a send-only tenant send from its sendDomains and nowhere else", async () => {
+		const site: SendOptions = { slug: "site", secret: SITE_SECRET };
+		for (const from of ["web@alpha.test", "web@www.site.test"]) {
+			expect((await send({ ...MAIL, from }, site)).status, from).toBe(200);
+		}
+		for (const from of ["web@mail.alpha.test", "web@site.test", "web@beta.test"]) {
+			const response = await send({ ...MAIL, from }, site);
+			expect(response.status, from).toBe(422);
+			expect(await codeOf(response)).toBe("E_SENDER_NOT_ALLOWED");
+		}
+		const verified = await send("", { ...site, path: "/verify" });
+		expect(((await verified.json()) as Answer).result).toEqual({
+			tenant: "site",
+			domains: ["alpha.test", "*.site.test"],
+		});
 	});
 
 	it("refuses a message it cannot read", async () => {

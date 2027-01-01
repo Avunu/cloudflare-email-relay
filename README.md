@@ -8,11 +8,11 @@ This package holds all of the logic. Deployments live in a separate fleet reposi
 
 ## Concepts
 
-| Term   | Meaning                                                                                                                                                                                |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| worker | One deployment: one wrangler.jsonc, one R2 bucket, one ops token. A shared relay serves many tenants; a dedicated worker serves one.                                                   |
-| tenant | One receiving system: an ERP instance or a mail server. A slug, a platform (odoo, frappe or lmtp), the domains routed to it, its tunables — and, as a secret, its inbound URL and key. |
-| domain | The routing key: the domain of the envelope recipient. Exact (acme.example) or a wildcard for every subdomain (*.acme.example).                                                        |
+| Term   | Meaning                                                                                                                                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| worker | One deployment: one wrangler.jsonc, one R2 bucket, one ops token. A shared relay serves many tenants; a dedicated worker serves one.                                                                                                    |
+| tenant | One system: an ERP instance, a mail server, or a WordPress site that only sends. A slug, a platform (odoo, frappe, lmtp or wordpress), the domains routed to it or sent from, its tunables — and, as a secret, its inbound URL and key. |
+| domain | The routing key: the domain of the envelope recipient. Exact (acme.example) or a wildcard for every subdomain (*.acme.example).                                                                                                         |
 
 A recipient whose domain belongs to no tenant, or to a disabled one, is **rejected at SMTP time** with a fixed reason — the relay never guesses a tenant and never drops mail silently.
 
@@ -88,7 +88,7 @@ The ERP-side URLs the fleet expects: Odoo `https://<odoo>/mail_cloudflare/inboun
 
 The secret is the tenant's one `secret`, the same key its deliveries are signed with. The `send.` prefix keeps the directions apart: a signature from one never verifies in the other. The vector every side pins: key `key`, timestamp `1700000000`, id `0123456789abcdef`, body `hello` → `v1=5857988a9e1ecc94b4afe14f9486faaf347e04c229f3dca64c0003f40954779a`.
 
-The sender's domain must be one of the tenant's `domains`, by the rule inbound mail is routed with, so one client can never send as another. An id is remembered for an hour: repeating a request that was sent returns the first answer and sends nothing. A failed send may be retried under the same id.
+The sender's domain must be one of the tenant's `domains`, by the rule inbound mail is routed with, or one of its `sendDomains`, so a tenant can never send as another unless the table says so. An id is remembered for an hour: repeating a request that was sent returns the first answer and sends nothing. A failed send may be retried under the same id.
 
 | Status   | Meaning                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -103,7 +103,9 @@ The sender's domain must be one of the tenant's `domains`, by the rule inbound m
 
 ## Tenant model
 
-A tenant is one ERP instance. Its public half is a row in the fleet's committed `tenants.json` (a slug, a platform, the domains routed to it and its retry and retention settings); its secret half is one Worker secret named `TENANT_<SLUG>` (`acme-eu` → `TENANT_ACME_EU`) holding the inbound URL, the HMAC secret and, optionally, a Cloudflare Access service token. A table that breaks a rule (a duplicate slug, a domain claimed twice, a wildcard that covers another tenant's domain) fails `createRelay()`. A missing or malformed secret parks only that tenant's rows as `pending`, with no attempt charged, and logs `tenant_config_error` once a minute until it is fixed; fixing it needs no redeploy. Every field, default and limit is in [Tenants and secrets](https://docs.avunu.net/cloudflare-email/docs/reference/tenants/).
+A tenant is one ERP instance. Its public half is a row in the fleet's committed `tenants.json` (a slug, a platform, the domains routed to it and its retry and retention settings); its secret half is one Worker secret named `TENANT_<SLUG>` (`acme-eu` → `TENANT_ACME_EU`) holding the inbound URL, the HMAC secret and, optionally, a Cloudflare Access service token. A domain belongs to one tenant, which receives its mail and may send from it. `sendDomains` lists further domains a tenant may only send from, and those may belong to another tenant too: a WordPress site usually sends from the domain its ERP receives on. A tenant with `sendDomains` and no `domains` receives nothing, and its secret needs no `inboundUrl`.
+
+A table that breaks a rule (a duplicate slug, a domain claimed twice, a wildcard that covers another tenant's domain) fails `createRelay()`. A missing or malformed secret parks only that tenant's rows as `pending`, with no attempt charged, and logs `tenant_config_error` once a minute until it is fixed; fixing it needs no redeploy. Every field, default and limit is in [Tenants and secrets](https://docs.avunu.net/cloudflare-email/docs/reference/tenants/).
 
 ## Ops API
 

@@ -616,9 +616,14 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 			throw new RangeError("queue instance has pending rows but no tenant");
 		}
 		const config = this.registry.resolve(slug, this.env);
+		const { inboundUrl } = config;
+		if (inboundUrl === null) {
+			// Queued while the tenant still received mail: there is nowhere to deliver it any more.
+			throw new TenantConfigError(slug, "has no inboundUrl, and the tenant has queued mail");
+		}
 		for (const row of due) {
 			try {
-				await this.deliver(row, config);
+				await this.deliver(row, config, inboundUrl);
 			} catch (error) {
 				logEvent("error", "delivery_error", {
 					tenant: slug,
@@ -634,7 +639,7 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 	 * rejects a timestamp more than five minutes old, so a signature from an earlier attempt would be
 	 * useless, and keeping it would only put secret-derived material on disk.
 	 */
-	private async deliver(row: InboxRow, config: TenantConfig): Promise<void> {
+	private async deliver(row: InboxRow, config: TenantConfig, inboundUrl: string): Promise<void> {
 		const attempt = row.attempts + 1;
 		const object = await this.env.INBOX.get(row.r2_key);
 		if (object === null) {
@@ -667,7 +672,7 @@ export class InboxQueue extends DurableObject<RelayEnv> {
 		try {
 			// redirect: "manual" — following a redirect would replay the signed body to an origin
 			// nobody vetted; a 3xx is classified as a rejection instead so the URL gets fixed.
-			response = await fetch(config.inboundUrl, {
+			response = await fetch(inboundUrl, {
 				method: "POST",
 				headers,
 				body,

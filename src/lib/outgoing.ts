@@ -4,7 +4,7 @@ import { z } from "zod";
 // The body of a send request, and its translation for the `send_email` binding.
 //
 // On the wire it is the request body of Cloudflare's own Email Sending REST API
-// (POST /accounts/{id}/email/sending/send): both ERP integrations already build
+// (POST /accounts/{id}/email/sending/send): every integration already builds
 // it, and a site can move between the API and the relay without its messages
 // changing. The binding wants the same content under other names (email for
 // address, camelCase keys), which is all toBuilder() does. Limits and the header
@@ -24,9 +24,30 @@ const AddressObject = z.strictObject({
 	address: z.string().min(1),
 	name: z.string().optional(),
 });
+
+/** `Name <local@domain>`, the other string form the REST API takes. */
+const NAMED_ADDRESS = /^(?<name>[^<>]*)<(?<address>[^<>]+)>$/;
+
+/** The binding is given names and addresses apart, so a string that holds both is split. */
+function parseAddress(value: string): z.output<typeof AddressObject> {
+	const match = NAMED_ADDRESS.exec(value.trim())?.groups;
+	if (match?.["address"] === undefined) {
+		return { address: value.trim() };
+	}
+	const name = (match["name"] ?? "").trim();
+	// A quoted name: drop the quotes and the backslashes that escape within them.
+	const unquoted = /^"(?<inner>.*)"$/.exec(name)?.groups?.["inner"]?.replaceAll(/\\(.)/g, "$1");
+	return { address: match["address"].trim(), name: unquoted ?? name };
+}
+
 const Address = z
 	.union([z.string().min(1), AddressObject])
-	.transform((value) => (typeof value === "string" ? { address: value } : value));
+	.transform((value) => (typeof value === "string" ? parseAddress(value) : value));
+/** Never split: the sender's address authorises the send, so a string must be nothing else. */
+const Sender = z
+	.union([z.string(), AddressObject])
+	.transform((value) => (typeof value === "string" ? { address: value } : value))
+	.refine((from) => SENDER_PATTERN.test(from.address), "is not a plain address");
 const AddressList = z
 	.union([Address, z.array(Address)])
 	.transform((value) => (Array.isArray(value) ? value : [value]))
@@ -43,7 +64,7 @@ const Attachment = z.strictObject({
 
 export const OutgoingSchema = z
 	.strictObject({
-		from: Address.refine((from) => SENDER_PATTERN.test(from.address), "is not a plain address"),
+		from: Sender,
 		to: AddressList,
 		cc: AddressList,
 		bcc: AddressList,

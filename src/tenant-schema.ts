@@ -3,8 +3,9 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 // The tenant model: what the fleet commits, and what it keeps as a secret.
 //
-// A tenant is one ERP instance (an Odoo database or a Frappe site). Its public
-// half — slug, platform, the domains routed to it, retry/retention tunables —
+// A tenant is one ERP instance (an Odoo database or a Frappe site), or a system
+// that only sends (a WordPress site). Its public half — slug, platform, the
+// domains routed to it or sent from, retry/retention tunables —
 // is a row in the fleet's committed `tenants.json`, bundled into the Worker at
 // build time and reviewed like any other change. Its secret half — the inbound
 // URL (which embeds the ERP's per-server key), the HMAC secret and an optional
@@ -57,19 +58,28 @@ export const TenantTunablesSchema = z.object({
 });
 
 /**
- * What receives a tenant's mail: an Odoo database (mail_cloudflare), a Frappe site
- * (cloudflare_email_delivery), or a mail server behind cloudflare-email-lmtp. Recorded for
- * operators and shown by the ops API; the delivery contract is the same for all three.
+ * What a tenant is: an Odoo database (mail_cloudflare), a Frappe site (cloudflare_email_delivery),
+ * a mail server behind cloudflare-email-lmtp, or a WordPress site (cloudflare-email), which only
+ * sends. Recorded for operators and shown by the ops API; both contracts are the same for all.
  */
-export const PLATFORMS = ["odoo", "frappe", "lmtp"] as const;
+export const PLATFORMS = ["odoo", "frappe", "lmtp", "wordpress"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 /** One committed tenant row. */
 export const TenantSchema = TenantTunablesSchema.extend({
 	slug: z.string().regex(SLUG_PATTERN),
 	platform: z.enum(PLATFORMS),
-	/** The recipient domains routed to this tenant; matched on the envelope recipient. */
-	domains: z.array(z.string().regex(DOMAIN_PATTERN)).min(1),
+	/**
+	 * The recipient domains routed to this tenant; matched on the envelope recipient. The tenant may
+	 * send from them too. Empty for a tenant that only sends.
+	 */
+	domains: z.array(z.string().regex(DOMAIN_PATTERN)).default([]),
+	/**
+	 * Further domains the tenant may send from without receiving their mail. Unlike `domains`, these
+	 * may belong to another tenant as well: a website often sends from the domain its ERP receives
+	 * on.
+	 */
+	sendDomains: z.array(z.string().regex(DOMAIN_PATTERN)).default([]),
 	/**
 	 * False rejects the tenant's mail at SMTP time (offboarded, suspended). Its queue stays
 	 * reachable.
@@ -90,6 +100,12 @@ export function wildcardBase(domain: string): string | null {
 	return domain.startsWith("*.") ? domain.slice(2) : null;
 }
 
+/** Whether `domain` is claimed by `claim`, an exact domain or a wildcard. */
+export function domainMatches(domain: string, claim: string): boolean {
+	const base = wildcardBase(claim);
+	return base === null ? domain === claim : isUnder(domain, base);
+}
+
 /** Whether `domain` (exact or the base of a wildcard) sits under the wildcard base `base`. */
 function isUnder(domain: string, base: string): boolean {
 	return domain.endsWith(`.${base}`);
@@ -100,6 +116,8 @@ function isUnder(domain: string, base: string): boolean {
  * no wildcard of one tenant reaching into another tenant's domains — either direction, because a
  * message routed by the wildcard would otherwise land in the wrong ERP. Slug uniqueness also makes
  * the secret names unique: the slug alphabet has no underscore, so secretNameFor is injective.
+ *
+ * `sendDomains` are exempt: they route nothing, and sharing one is the point of the field.
  */
 function refineTable(table: readonly Tenant[], ctx: z.RefinementCtx): void {
 	const slugs = new Map<string, number>();
@@ -113,6 +131,20 @@ function refineTable(table: readonly Tenant[], ctx: z.RefinementCtx): void {
 				code: "custom",
 				path: [index, "slug"],
 				message: `duplicate slug "${tenant.slug}" (also row ${seen})`,
+			});
+		}
+		if (tenant.domains.length + tenant.sendDomains.length === 0) {
+			ctx.addIssue({
+				code: "custom",
+				path: [index, "domains"],
+				message: "has no domain, and neither has sendDomains",
+			});
+		}
+		if (tenant.platform === "wordpress" && tenant.domains.length > 0) {
+			ctx.addIssue({
+				code: "custom",
+				path: [index, "domains"],
+				message: "must be empty: a WordPress site receives no mail (use sendDomains)",
 			});
 		}
 		for (const [d, domain] of tenant.domains.entries()) {
@@ -161,9 +193,12 @@ export const TenantTableSchema = z.array(TenantSchema).superRefine(refineTable);
  */
 export const TenantSecretSchema = z
 	.object({
-		/** The ERP's inbound webhook URL, key included. Never logged. */
-		inboundUrl: z.url({ protocol: /^https?$/ }),
-		/** The HMAC-SHA256 key behind X-Email-Relay-Signature. */
+		/**
+		 * The ERP's inbound webhook URL, key included. Never logged. Only a tenant without `domains`
+		 * may leave it out (TenantRegistry.resolve checks).
+		 */
+		inboundUrl: z.url({ protocol: /^https?$/ }).optional(),
+		/** The HMAC-SHA256 key behind X-Email-Relay-Signature, in both directions. */
 		secret: z.string().min(16),
 		accessClientId: z.string().min(1).optional(),
 		accessClientSecret: z.string().min(1).optional(),

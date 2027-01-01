@@ -67,7 +67,7 @@ describe("ops API", () => {
 		await runPass(queue());
 		const body = (await (await ops("/tenants")).json()) as TenantsBody;
 		expect(body.ok).toBe(true);
-		expect(body.items.map((t) => t.slug)).toEqual(["alpha", "beta", "gamma", "delta"]);
+		expect(body.items.map((t) => t.slug)).toEqual(["alpha", "beta", "gamma", "delta", "site"]);
 		const [alpha, beta, gamma] = body.items;
 		expect(alpha?.counts).toEqual({ pending: 0, delivered: 1, rejected: 0, dead: 0 });
 		expect(alpha?.domains).toEqual(["alpha.test", "*.alpha.test"]);

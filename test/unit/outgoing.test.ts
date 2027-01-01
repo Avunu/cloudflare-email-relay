@@ -8,6 +8,17 @@ function builderOf(input: unknown): EmailMessageBuilder {
 }
 
 describe("toBuilder", () => {
+	it("splits a string that holds a name and an address", () => {
+		expect(
+			builderOf({
+				...MINIMAL,
+				to: ["<a@example.com>", String.raw`"B, \"Inc.\"" <b@example.com>`, " c@example.com "],
+			}),
+		).toMatchObject({
+			to: ["a@example.com", { email: "b@example.com", name: 'B, "Inc."' }, "c@example.com"],
+		});
+	});
+
 	it("renames the REST API's fields for the binding", () => {
 		expect(
 			builderOf({

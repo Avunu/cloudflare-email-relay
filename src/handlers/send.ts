@@ -5,6 +5,7 @@ import { OutgoingSchema, failureOf, recipientsOf, toBuilder } from "../lib/outgo
 import { signSend, unixSeconds } from "../lib/sign";
 import { concatBytes, logEvent, timingSafeEqual } from "../lib/util";
 import { SLUG_PATTERN } from "../tenant-schema";
+import type { Tenant } from "../tenant-schema";
 import { TenantConfigError } from "../tenants";
 import type { TenantRegistry } from "../tenants";
 
@@ -79,6 +80,10 @@ function secretOf(registry: TenantRegistry, slug: string, env: RelayEnv): string
 	}
 }
 
+function sendingDomains(tenant: Tenant): string[] {
+	return [...tenant.domains, ...tenant.sendDomains];
+}
+
 function parseJson(body: Uint8Array): unknown {
 	try {
 		return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body));
@@ -97,9 +102,9 @@ function parseJson(body: Uint8Array): unknown {
  * - `POST /send/:slug/verify` — the same authentication with an empty body, sending nothing: the
  *   ERP's "test connection".
  *
- * A tenant may only send from the domains routed to it, by the rule inbound mail is routed with. A
- * shared account can send from every client's domain; this check is what stops one client from
- * sending as another.
+ * A tenant may only send from the domains routed to it, by the rule inbound mail is routed with,
+ * and from its `sendDomains`. A shared account can send from every client's domain; this check is
+ * what stops one client from sending as another.
  */
 export async function handleSend(
 	request: Request,
@@ -143,7 +148,7 @@ export async function handleSend(
 		return failure(403, "E_SENDING_DISABLED", "this relay has no send_email binding");
 	}
 	if (match?.[2] !== undefined) {
-		return success({ tenant: slug, domains: tenant.domains });
+		return success({ tenant: slug, domains: sendingDomains(tenant) });
 	}
 
 	const parsed = OutgoingSchema.safeParse(parseJson(body));
@@ -155,12 +160,12 @@ export async function handleSend(
 	}
 	const mail = parsed.data;
 	const from = mail.from.address;
-	if (registry.route(from)?.slug !== slug) {
+	if (!registry.maySend(tenant, from)) {
 		logEvent("warn", "send_foreign_sender", { tenant: slug, id, from });
 		return failure(
 			422,
 			"E_SENDER_NOT_ALLOWED",
-			`${from} is not on a domain of this tenant (${tenant.domains.join(", ")})`,
+			`${from} is not on a domain of this tenant (${sendingDomains(tenant).join(", ")})`,
 		);
 	}
 
